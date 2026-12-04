@@ -18,6 +18,7 @@ const PROFILE_COLUMNS = {
   partner_pref: 'TEXT NULL',
   show_photo: "ENUM('yes','no') NOT NULL DEFAULT 'no'",
   mother_name: 'VARCHAR(150) NULL',
+  tehsil: 'VARCHAR(100) NULL',
   sisters_married: 'INT NULL',
   sisters_single: 'INT NULL',
   brothers_married: 'INT NULL',

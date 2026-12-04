@@ -3,7 +3,7 @@ const pool = require('./db');
 
 const PROFILE_FIELDS = [
   'gender', 'full_name', 'father_name', 'mother_name', 'phone', 'address', 'caste', 'education', 'age',
-  'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'village',
+  'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'tehsil', 'village',
   'sisters_count', 'brothers_count', 'sisters_married', 'sisters_single',
   'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'father_alive', 'mother_alive', 'household_members',
   'about', 'partner_pref', 'show_photo', 'disability',
@@ -48,6 +48,8 @@ function pickProfile(body, { onlyGiven = false } = {}) {
 function forMember(p) {
   const { phone, address, village, mother_name, photo_url, matchmaker_id, member_id, ...safe } = p;
   if (p.show_photo === 'yes' && photo_url) safe.photo_url = photo_url;
+  // Members only learn that the person lives in a village, not its name.
+  if (village) safe.from_village = true;
   return safe;
 }
 
