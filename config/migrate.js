@@ -19,6 +19,7 @@ const PROFILE_COLUMNS = {
   show_photo: "ENUM('yes','no') NOT NULL DEFAULT 'no'",
   mother_name: 'VARCHAR(150) NULL',
   tehsil: 'VARCHAR(100) NULL',
+  family_system: "ENUM('joint','separate') NULL",
   sisters_married: 'INT NULL',
   sisters_single: 'INT NULL',
   brothers_married: 'INT NULL',
