@@ -45,5 +45,12 @@ CREATE TABLE IF NOT EXISTS profiles (
   FOREIGN KEY (matchmaker_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+-- Website settings the Admin can change (Contact page name, phone, address, photo)
+CREATE TABLE IF NOT EXISTS site_settings (
+  setting_key VARCHAR(50) PRIMARY KEY,
+  setting_value MEDIUMTEXT,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
 -- After running this schema, create your Admin login by running (in the backend folder):
 --   node scripts/generate-admin.js admin YourStrongPassword "Asif Javed"

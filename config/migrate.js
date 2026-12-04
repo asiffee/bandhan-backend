@@ -65,6 +65,14 @@ async function migrate() {
       INDEX idx_from (from_profile),
       INDEX idx_to (to_profile)
     )`);
+
+  // Website settings the Admin can change, such as the Contact page details.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_settings (
+      setting_key VARCHAR(50) PRIMARY KEY,
+      setting_value MEDIUMTEXT,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )`);
 }
 
 module.exports = migrate;
