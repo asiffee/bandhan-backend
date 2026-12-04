@@ -2,40 +2,97 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const upload = require('../middleware/upload');
+const { pickProfile } = require('../config/profileFields');
 
 const router = express.Router();
 
-// Public: a new Matchmaker registers themselves.
-// (Admin accounts are NOT created here — use backend/scripts/generate-admin.js)
+function makeToken(user) {
+  return jwt.sign(
+    { id: user.id, role: user.role, full_name: user.full_name },
+    process.env.JWT_SECRET,
+    { expiresIn: '7d' }
+  );
+}
+
+async function usernameTaken(username) {
+  const [rows] = await pool.query('SELECT id FROM users WHERE username = ?', [username]);
+  return rows.length > 0;
+}
+
+// Public: a new Matchmaker registers. The Admin must approve before they can log in.
+// (Admin accounts are NOT created here — use scripts/generate-admin.js)
 router.post('/register', async (req, res) => {
   try {
-    const { full_name, phone, username, password } = req.body;
+    const full_name = (req.body.full_name || '').trim();
+    const username = (req.body.username || '').trim();
+    const { phone, password } = req.body;
     if (!full_name || !username || !password) {
       return res.status(400).json({ error: 'full_name, username and password are required.' });
     }
-
-    const [existing] = await pool.query('SELECT id FROM users WHERE username = ?', [username]);
-    if (existing.length) return res.status(409).json({ error: 'This username is already taken.' });
+    if (String(password).length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (await usernameTaken(username)) return res.status(409).json({ error: 'This username is already taken.' });
 
     const hash = await bcrypt.hash(password, 10);
     const [result] = await pool.query(
-      'INSERT INTO users (full_name, phone, username, password_hash, role) VALUES (?, ?, ?, ?, "matchmaker")',
+      "INSERT INTO users (full_name, phone, username, password_hash, role, status) VALUES (?, ?, ?, ?, 'matchmaker', 'pending')",
       [full_name, phone || null, username, hash]
     );
-
-    const token = jwt.sign(
-      { id: result.insertId, role: 'matchmaker', full_name },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-    res.status(201).json({ token, user: { id: result.insertId, full_name, role: 'matchmaker' } });
+    res.status(201).json({ id: result.insertId, pending: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Registration failed.' });
   }
 });
 
-// Public: login for both Admin and Matchmaker accounts.
+// Public: a person looking for a rishta registers with their full profile.
+// They can log in straight away; their profile waits for Admin approval.
+router.post('/register-member', upload.single('photo'), async (req, res) => {
+  let conn;
+  try {
+    const username = (req.body.username || '').trim();
+    const { password } = req.body;
+    const profile = pickProfile(req.body);
+    if (!username || !password || !profile.full_name) {
+      return res.status(400).json({ error: 'Name, username and password are required.' });
+    }
+    if (String(password).length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (await usernameTaken(username)) return res.status(409).json({ error: 'This username is already taken.' });
+
+    const hash = await bcrypt.hash(password, 10);
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+    const [u] = await conn.query(
+      "INSERT INTO users (full_name, phone, username, password_hash, role, status) VALUES (?, ?, ?, ?, 'member', 'approved')",
+      [profile.full_name, profile.phone || null, username, hash]
+    );
+    const userId = u.insertId;
+    const data = {
+      ...profile,
+      matchmaker_id: userId,
+      member_id: userId,
+      status: 'pending',
+      photo_url: req.file ? `/uploads/${req.file.filename}` : null,
+    };
+    const cols = Object.keys(data);
+    await conn.query(
+      `INSERT INTO profiles (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+      Object.values(data)
+    );
+    await conn.commit();
+
+    const user = { id: userId, role: 'member', full_name: profile.full_name };
+    res.status(201).json({ token: makeToken(user), user });
+  } catch (err) {
+    if (conn) await conn.rollback().catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'Registration failed.' });
+  } finally {
+    if (conn) conn.release();
+  }
+});
+
+// Public: login for Admin, Matchmaker and Member accounts.
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -43,15 +100,13 @@ router.post('/login', async (req, res) => {
     if (!rows.length) return res.status(401).json({ error: 'Invalid username or password.' });
 
     const user = rows[0];
-    const match = await bcrypt.compare(password, user.password_hash);
+    const match = await bcrypt.compare(password || '', user.password_hash);
     if (!match) return res.status(401).json({ error: 'Invalid username or password.' });
 
-    const token = jwt.sign(
-      { id: user.id, role: user.role, full_name: user.full_name },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-    res.json({ token, user: { id: user.id, full_name: user.full_name, role: user.role } });
+    if (user.status === 'pending') return res.status(403).json({ error: 'Your account is waiting for Admin approval.' });
+    if (user.status === 'rejected') return res.status(403).json({ error: 'Your account has been rejected. Please contact us.' });
+
+    res.json({ token: makeToken(user), user: { id: user.id, full_name: user.full_name, role: user.role } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Login failed.' });

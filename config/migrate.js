@@ -1,0 +1,70 @@
+// Brings the database up to date every time the server starts.
+// Safe to run again and again: it only adds what is missing and never deletes data.
+const pool = require('./db');
+
+// Columns the newer website needs on the profiles table.
+const PROFILE_COLUMNS = {
+  member_id: 'INT NULL',
+  status: "ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending'",
+  religion: 'VARCHAR(50) NULL',
+  marital_status: 'VARCHAR(50) NULL',
+  occupation: 'VARCHAR(150) NULL',
+  height: 'VARCHAR(30) NULL',
+  country: 'VARCHAR(100) NULL',
+  state: 'VARCHAR(100) NULL',
+  city: 'VARCHAR(100) NULL',
+  village: 'VARCHAR(150) NULL',
+  about: 'TEXT NULL',
+  partner_pref: 'TEXT NULL',
+};
+
+async function columnsOf(table) {
+  const [rows] = await pool.query(
+    'SELECT COLUMN_NAME AS name, COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+    [table]
+  );
+  return Object.fromEntries(rows.map((r) => [r.name, String(r.type).toLowerCase()]));
+}
+
+async function migrate() {
+  // users: allow the "member" role, and give every account an approval status.
+  const userCols = await columnsOf('users');
+  if (userCols.role && !userCols.role.includes("'member'")) {
+    await pool.query("ALTER TABLE users MODIFY role ENUM('admin','matchmaker','member') NOT NULL DEFAULT 'matchmaker'");
+    console.log('[migrate] users.role now allows member');
+  }
+  if (!userCols.status) {
+    // Accounts that already exist stay usable, so they start as approved.
+    await pool.query("ALTER TABLE users ADD COLUMN status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'approved'");
+    console.log('[migrate] users.status added');
+  }
+
+  // profiles: new rishta fields plus an approval status.
+  const profileCols = await columnsOf('profiles');
+  for (const [name, def] of Object.entries(PROFILE_COLUMNS)) {
+    if (profileCols[name]) continue;
+    await pool.query(`ALTER TABLE profiles ADD COLUMN ${name} ${def}`);
+    if (name === 'status') {
+      // Profiles that were already on the site stay visible.
+      await pool.query("UPDATE profiles SET status = 'approved'");
+    }
+    console.log(`[migrate] profiles.${name} added`);
+  }
+
+  // Rishta requests (member interest) and matchmaker suggestions.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS proposals (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      from_profile INT NOT NULL,
+      to_profile INT NOT NULL,
+      kind ENUM('interest','suggestion') NOT NULL,
+      status ENUM('pending','accepted','rejected','married') NOT NULL DEFAULT 'pending',
+      note VARCHAR(500),
+      created_by INT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_from (from_profile),
+      INDEX idx_to (to_profile)
+    )`);
+}
+
+module.exports = migrate;

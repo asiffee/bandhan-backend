@@ -2,67 +2,58 @@ const express = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const { pickProfile, forStaff, deleteProfileAndRequests } = require('../config/profileFields');
 
 const router = express.Router();
 
 // Every route here requires login as Admin or Matchmaker.
-// General site visitors never reach these routes (no public GET is exposed).
 router.use(requireAuth, requireRole('admin', 'matchmaker'));
 
-// Hides phone & address unless the viewer is the Admin or the profile's own creator.
-function filterProfile(profile, viewer) {
-  const isOwner = viewer.role === 'matchmaker' && profile.matchmaker_id === viewer.id;
-  const isAdmin = viewer.role === 'admin';
-  if (isAdmin || isOwner) return profile;
-
-  const { phone, address, ...safe } = profile;
-  return { ...safe, phone: null, address: null, restricted: true };
+// A Matchmaker may change only the profiles they entered themselves; the Admin may change any.
+function canManage(profile, user) {
+  return user.role === 'admin' || (profile.matchmaker_id === user.id && !profile.member_id);
 }
 
-// List all profiles, filtered per viewer's role/ownership.
+// List all profiles.
 router.get('/', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM profiles ORDER BY created_at DESC');
-    res.json(rows.map((p) => filterProfile(p, req.user)));
+    res.json(rows.map((p) => forStaff(p, req.user)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not load profiles.' });
   }
 });
 
-// Single profile, filtered per viewer's role/ownership.
+// Single profile.
 router.get('/:id', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM profiles WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Profile not found.' });
-    res.json(filterProfile(rows[0], req.user));
+    res.json(forStaff(rows[0], req.user));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not load profile.' });
   }
 });
 
-// Create a profile. Matchmakers create under their own account; Admin may also add one.
+// Create a profile. A Matchmaker's new profile waits for the Admin; the Admin's is approved at once.
 router.post('/', upload.single('photo'), async (req, res) => {
   try {
-    const {
-      gender, full_name, father_name, phone, address, caste, education, age,
-      sisters_count, brothers_count, father_alive, mother_alive, household_members,
-    } = req.body;
-
-    if (!gender || !full_name) {
+    const profile = pickProfile(req.body);
+    if (!profile.gender || !profile.full_name) {
       return res.status(400).json({ error: 'gender and full_name are required.' });
     }
-    const photo_url = req.file ? `/uploads/${req.file.filename}` : null;
-
+    const data = {
+      ...profile,
+      matchmaker_id: req.user.id,
+      status: req.user.role === 'admin' ? 'approved' : 'pending',
+      photo_url: req.file ? `/uploads/${req.file.filename}` : null,
+    };
+    const cols = Object.keys(data);
     const [result] = await pool.query(
-      `INSERT INTO profiles
-        (matchmaker_id, gender, full_name, father_name, phone, address, caste, education, age,
-         sisters_count, brothers_count, father_alive, mother_alive, household_members, photo_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [req.user.id, gender, full_name, father_name || null, phone || null, address || null,
-        caste || null, education || null, age || null, sisters_count || 0, brothers_count || 0,
-        father_alive || 'yes', mother_alive || 'yes', household_members || null, photo_url]
+      `INSERT INTO profiles (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+      Object.values(data)
     );
     res.status(201).json({ id: result.insertId });
   } catch (err) {
@@ -76,21 +67,14 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM profiles WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Profile not found.' });
-    const profile = rows[0];
-
-    const isOwner = req.user.role === 'matchmaker' && profile.matchmaker_id === req.user.id;
-    if (req.user.role !== 'admin' && !isOwner) {
+    if (!canManage(rows[0], req.user)) {
       return res.status(403).json({ error: 'You can only edit your own entries.' });
     }
 
-    const fields = [
-      'gender', 'full_name', 'father_name', 'phone', 'address', 'caste', 'education', 'age',
-      'sisters_count', 'brothers_count', 'father_alive', 'mother_alive', 'household_members',
-    ];
-    const updates = {};
-    fields.forEach((f) => { if (req.body[f] !== undefined) updates[f] = req.body[f]; });
+    const updates = pickProfile(req.body, { onlyGiven: true });
+    // A profile always keeps its name.
+    if (!updates.full_name && 'full_name' in updates) delete updates.full_name;
     if (req.file) updates.photo_url = `/uploads/${req.file.filename}`;
-
     if (Object.keys(updates).length === 0) return res.json({ success: true, unchanged: true });
 
     const setClause = Object.keys(updates).map((k) => `${k} = ?`).join(', ');
@@ -105,15 +89,12 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
 // Delete a profile — only its own matchmaker, or the Admin.
 router.delete('/:id', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT matchmaker_id FROM profiles WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query('SELECT * FROM profiles WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Profile not found.' });
-
-    const isOwner = req.user.role === 'matchmaker' && rows[0].matchmaker_id === req.user.id;
-    if (req.user.role !== 'admin' && !isOwner) {
+    if (!canManage(rows[0], req.user)) {
       return res.status(403).json({ error: 'You can only delete your own entries.' });
     }
-
-    await pool.query('DELETE FROM profiles WHERE id = ?', [req.params.id]);
+    await deleteProfileAndRequests(rows[0].id);
     res.json({ success: true });
   } catch (err) {
     console.error(err);

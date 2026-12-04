@@ -7,7 +7,7 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'bandhan_db',
-  ssl: { rejectUnauthorized: true },
+  ssl: process.env.DB_SSL === 'false' ? undefined : { rejectUnauthorized: true },
   waitForConnections: true,
   connectionLimit: 10,
 });
