@@ -38,6 +38,17 @@ async function migrate() {
     await pool.query("ALTER TABLE users ADD COLUMN status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'approved'");
     console.log('[migrate] users.status added');
   }
+  // Matchmaker details only the Admin sees: photo, village/city and district.
+  const MATCHMAKER_COLUMNS = {
+    photo_url: 'VARCHAR(255) NULL',
+    city: 'VARCHAR(150) NULL',
+    district: 'VARCHAR(100) NULL',
+  };
+  for (const [name, def] of Object.entries(MATCHMAKER_COLUMNS)) {
+    if (userCols[name]) continue;
+    await pool.query(`ALTER TABLE users ADD COLUMN ${name} ${def}`);
+    console.log(`[migrate] users.${name} added`);
+  }
 
   // profiles: new rishta fields plus an approval status.
   const profileCols = await columnsOf('profiles');

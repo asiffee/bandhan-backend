@@ -14,6 +14,7 @@ const proposalRoutes = require('./routes/proposals');
 const memberRoutes = require('./routes/member');
 const settingsRoutes = require('./routes/settings');
 const imageRoutes = require('./routes/images');
+const matchmakerRoutes = require('./routes/matchmaker');
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use('/api/proposals', proposalRoutes);
 app.use('/api/member', memberRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/images', imageRoutes);
+app.use('/api/matchmaker', matchmakerRoutes);
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 

@@ -46,7 +46,7 @@ router.get('/stats', async (req, res) => {
 router.get('/users', async (req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT id, full_name, phone, username, role, status, created_at FROM users WHERE role <> 'admin' ORDER BY created_at DESC"
+      "SELECT id, full_name, phone, username, role, status, photo_url, city, district, created_at FROM users WHERE role <> 'admin' ORDER BY created_at DESC"
     );
     res.json(rows);
   } catch (err) {
