@@ -17,6 +17,14 @@ const PROFILE_COLUMNS = {
   about: 'TEXT NULL',
   partner_pref: 'TEXT NULL',
   show_photo: "ENUM('yes','no') NOT NULL DEFAULT 'no'",
+  mother_name: 'VARCHAR(150) NULL',
+  sisters_married: 'INT NULL',
+  sisters_single: 'INT NULL',
+  brothers_married: 'INT NULL',
+  brothers_single: 'INT NULL',
+  sons_count: 'INT NULL',
+  daughters_count: 'INT NULL',
+  disability: "ENUM('yes','no') NOT NULL DEFAULT 'no'",
 };
 
 async function columnsOf(table) {
