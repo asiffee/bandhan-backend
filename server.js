@@ -1,6 +1,8 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 
 const migrate = require('./config/migrate');
@@ -14,6 +16,20 @@ const settingsRoutes = require('./routes/settings');
 const imageRoutes = require('./routes/images');
 
 const app = express();
+
+// Render sits in front of the server, so trust its address for the visitor's IP.
+app.set('trust proxy', 1);
+// Safer browser settings (pictures may still be shown on the website's own domain).
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+// Stop people guessing passwords: at most 20 login/register tries per 15 minutes from one place.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many tries. Please wait 15 minutes and try again.' },
+});
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/register-member'], authLimiter);
 
 app.use(cors());
 // Bigger limit so the Admin can save the contact photo.
