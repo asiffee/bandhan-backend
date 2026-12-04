@@ -23,6 +23,7 @@ const PROFILE_COLUMNS = {
   own_house: "ENUM('yes','no') NULL",
   employment_type: "ENUM('government','private','business') NULL",
   govt_scale: 'VARCHAR(20) NULL',
+  monthly_income: 'VARCHAR(50) NULL',
   sisters_married: 'INT NULL',
   sisters_single: 'INT NULL',
   brothers_married: 'INT NULL',

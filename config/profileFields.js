@@ -7,7 +7,7 @@ const PROFILE_FIELDS = [
   'sisters_count', 'brothers_count', 'sisters_married', 'sisters_single',
   'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'father_alive', 'mother_alive', 'household_members',
   'about', 'partner_pref', 'show_photo', 'disability', 'family_system', 'own_house',
-  'employment_type', 'govt_scale',
+  'employment_type', 'govt_scale', 'monthly_income',
 ];
 const NUMBER_FIELDS = [
   'age', 'sisters_count', 'brothers_count', 'household_members', 'sisters_married', 'sisters_single',
