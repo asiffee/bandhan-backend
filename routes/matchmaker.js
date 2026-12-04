@@ -3,7 +3,7 @@ const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 
-// A Matchmaker's own details. Only the Matchmaker and the Admin see these;
+// A Matchmaker's own details. Matchmakers and the Admin see these;
 // members never see any Matchmaker's name, photo or address.
 const router = express.Router();
 router.use(requireAuth, requireRole('matchmaker'));
@@ -44,6 +44,19 @@ router.put('/me', upload.single('photo'), async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not save your details.' });
+  }
+});
+
+// Every approved Matchmaker's full details, so Matchmakers can contact each other.
+router.get('/all', async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      "SELECT id, full_name, phone, photo_url, gender, city, district FROM users WHERE role = 'matchmaker' AND status = 'approved' ORDER BY full_name"
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong.' });
   }
 });
 
