@@ -73,6 +73,15 @@ async function migrate() {
       setting_value MEDIUMTEXT,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )`);
+
+  // Uploaded pictures (profile photos, post images), kept safe in the database.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS images (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      mime VARCHAR(50) NOT NULL,
+      data MEDIUMBLOB NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
 }
 
 module.exports = migrate;

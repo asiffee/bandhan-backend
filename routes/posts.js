@@ -23,7 +23,7 @@ router.post('/', requireAuth, requireRole('admin'), upload.single('image'), asyn
   try {
     const { title, content } = req.body;
     if (!title) return res.status(400).json({ error: 'Title is required.' });
-    const image_url = req.file ? `/uploads/${req.file.filename}` : null;
+    const image_url = req.file ? req.file.url : null;
 
     const [result] = await pool.query(
       'INSERT INTO posts (title, content, image_url, created_by) VALUES (?, ?, ?, ?)',

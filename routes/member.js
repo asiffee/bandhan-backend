@@ -31,7 +31,7 @@ router.put('/me', upload.single('photo'), async (req, res) => {
     if (!me) return res.status(404).json({ error: 'Profile not found.' });
     const updates = pickProfile(req.body, { onlyGiven: true });
     if (!updates.full_name) delete updates.full_name;
-    if (req.file) updates.photo_url = `/uploads/${req.file.filename}`;
+    if (req.file) updates.photo_url = req.file.url;
     updates.status = 'pending';
     const setClause = Object.keys(updates).map((k) => `${k} = ?`).join(', ');
     await pool.query(`UPDATE profiles SET ${setClause} WHERE id = ?`, [...Object.values(updates), me.id]);

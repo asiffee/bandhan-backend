@@ -48,7 +48,7 @@ router.post('/', upload.single('photo'), async (req, res) => {
       ...profile,
       matchmaker_id: req.user.id,
       status: req.user.role === 'admin' ? 'approved' : 'pending',
-      photo_url: req.file ? `/uploads/${req.file.filename}` : null,
+      photo_url: req.file ? req.file.url : null,
     };
     const cols = Object.keys(data);
     const [result] = await pool.query(
@@ -74,7 +74,7 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
     const updates = pickProfile(req.body, { onlyGiven: true });
     // A profile always keeps its name.
     if (!updates.full_name && 'full_name' in updates) delete updates.full_name;
-    if (req.file) updates.photo_url = `/uploads/${req.file.filename}`;
+    if (req.file) updates.photo_url = req.file.url;
     if (Object.keys(updates).length === 0) return res.json({ success: true, unchanged: true });
 
     const setClause = Object.keys(updates).map((k) => `${k} = ?`).join(', ');

@@ -72,7 +72,7 @@ router.post('/register-member', upload.single('photo'), async (req, res) => {
       matchmaker_id: userId,
       member_id: userId,
       status: 'pending',
-      photo_url: req.file ? `/uploads/${req.file.filename}` : null,
+      photo_url: req.file ? req.file.url : null,
     };
     const cols = Object.keys(data);
     await conn.query(
