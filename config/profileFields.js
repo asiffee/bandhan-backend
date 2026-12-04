@@ -6,7 +6,8 @@ const PROFILE_FIELDS = [
   'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'tehsil', 'village',
   'sisters_count', 'brothers_count', 'sisters_married', 'sisters_single',
   'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'father_alive', 'mother_alive', 'household_members',
-  'about', 'partner_pref', 'show_photo', 'disability', 'family_system',
+  'about', 'partner_pref', 'show_photo', 'disability', 'family_system', 'own_house',
+  'employment_type', 'govt_scale',
 ];
 const NUMBER_FIELDS = [
   'age', 'sisters_count', 'brothers_count', 'household_members', 'sisters_married', 'sisters_single',
@@ -30,6 +31,8 @@ function cleanValue(field, value) {
   if (field === 'gender') return v === 'female' ? 'female' : 'male';
   if (field === 'father_alive' || field === 'mother_alive') return v === 'no' ? 'no' : 'yes';
   if (field === 'show_photo' || field === 'disability') return v === 'yes' ? 'yes' : 'no';
+  if (field === 'own_house') return v === 'yes' || v === 'no' ? v : null;
+  if (field === 'employment_type') return ['government', 'private', 'business'].includes(v) ? v : null;
   if (field === 'family_system') return v === 'joint' || v === 'separate' ? v : null;
   return v;
 }
