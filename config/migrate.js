@@ -43,6 +43,7 @@ async function migrate() {
     photo_url: 'VARCHAR(255) NULL',
     city: 'VARCHAR(150) NULL',
     district: 'VARCHAR(100) NULL',
+    gender: "ENUM('male','female') NULL",
   };
   for (const [name, def] of Object.entries(MATCHMAKER_COLUMNS)) {
     if (userCols[name]) continue;

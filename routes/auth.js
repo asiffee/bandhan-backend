@@ -28,20 +28,21 @@ router.post('/register', upload.single('photo'), async (req, res) => {
     const username = (req.body.username || '').trim();
     const city = (req.body.city || '').trim();
     const district = (req.body.district || '').trim();
+    const gender = ['male', 'female'].includes(req.body.gender) ? req.body.gender : '';
     const { phone, password } = req.body;
     if (!full_name || !username || !password) {
       return res.status(400).json({ error: 'full_name, username and password are required.' });
     }
-    if (!city || !district || !req.file) {
-      return res.status(400).json({ error: 'Photo, village/city and district are required.' });
+    if (!gender || !city || !district || !req.file) {
+      return res.status(400).json({ error: 'Male/female, photo, village/city and district are required.' });
     }
     if (String(password).length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
     if (await usernameTaken(username)) return res.status(409).json({ error: 'This username is already taken.' });
 
     const hash = await bcrypt.hash(password, 10);
     const [result] = await pool.query(
-      "INSERT INTO users (full_name, phone, username, password_hash, role, status, photo_url, city, district) VALUES (?, ?, ?, ?, 'matchmaker', 'pending', ?, ?, ?)",
-      [full_name, phone || null, username, hash, req.file.url, city, district]
+      "INSERT INTO users (full_name, phone, username, password_hash, role, status, photo_url, city, district, gender) VALUES (?, ?, ?, ?, 'matchmaker', 'pending', ?, ?, ?, ?)",
+      [full_name, phone || null, username, hash, req.file.url, city, district, gender]
     );
     res.status(201).json({ id: result.insertId, pending: true });
   } catch (err) {
