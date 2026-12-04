@@ -16,6 +16,7 @@ const PROFILE_COLUMNS = {
   village: 'VARCHAR(150) NULL',
   about: 'TEXT NULL',
   partner_pref: 'TEXT NULL',
+  show_photo: "ENUM('yes','no') NOT NULL DEFAULT 'no'",
 };
 
 async function columnsOf(table) {

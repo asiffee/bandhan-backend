@@ -5,7 +5,7 @@ const PROFILE_FIELDS = [
   'gender', 'full_name', 'father_name', 'phone', 'address', 'caste', 'education', 'age',
   'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'village',
   'sisters_count', 'brothers_count', 'father_alive', 'mother_alive', 'household_members',
-  'about', 'partner_pref',
+  'about', 'partner_pref', 'show_photo',
 ];
 const NUMBER_FIELDS = ['age', 'sisters_count', 'brothers_count', 'household_members'];
 
@@ -16,6 +16,7 @@ function cleanValue(field, value) {
   if (v === '' || v === null) {
     if (field === 'sisters_count' || field === 'brothers_count') return 0;
     if (field === 'father_alive' || field === 'mother_alive') return 'yes';
+    if (field === 'show_photo') return 'no';
     return null;
   }
   if (NUMBER_FIELDS.includes(field)) {
@@ -24,6 +25,7 @@ function cleanValue(field, value) {
   }
   if (field === 'gender') return v === 'female' ? 'female' : 'male';
   if (field === 'father_alive' || field === 'mother_alive') return v === 'no' ? 'no' : 'yes';
+  if (field === 'show_photo') return v === 'yes' ? 'yes' : 'no';
   return v;
 }
 
@@ -37,9 +39,11 @@ function pickProfile(body, { onlyGiven = false } = {}) {
   return out;
 }
 
-// What a member may see of another person's profile.
+// What a member may see of another person's profile. Phone, address and village
+// are never shown; the photo only when the profile's owner said yes to showing it.
 function forMember(p) {
   const { phone, address, village, photo_url, matchmaker_id, member_id, ...safe } = p;
+  if (p.show_photo === 'yes' && photo_url) safe.photo_url = photo_url;
   return safe;
 }
 
