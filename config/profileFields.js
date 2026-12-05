@@ -3,7 +3,7 @@ const pool = require('./db');
 
 const PROFILE_FIELDS = [
   'gender', 'full_name', 'father_name', 'mother_name', 'phone', 'address', 'caste', 'education', 'age',
-  'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'tehsil', 'village',
+  'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'town', 'tehsil', 'village', 'caste_group',
   'sisters_count', 'brothers_count', 'sisters_married', 'sisters_single',
   'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'father_alive', 'mother_alive', 'household_members',
   'about', 'partner_pref', 'show_photo', 'disability', 'family_system', 'own_house',
@@ -33,6 +33,7 @@ function cleanValue(field, value) {
   if (field === 'show_photo' || field === 'disability') return v === 'yes' ? 'yes' : 'no';
   if (field === 'own_house') return v === 'yes' || v === 'no' ? v : null;
   if (field === 'employment_type') return ['government', 'private', 'business'].includes(v) ? v : null;
+  if (field === 'caste_group') return v === 'zamindar' || v === 'dastkar' ? v : null;
   if (field === 'family_system') return v === 'joint' || v === 'separate' ? v : null;
   return v;
 }

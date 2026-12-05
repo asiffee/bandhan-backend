@@ -31,6 +31,8 @@ const PROFILE_COLUMNS = {
   sons_count: 'INT NULL',
   daughters_count: 'INT NULL',
   disability: "ENUM('yes','no') NOT NULL DEFAULT 'no'",
+  town: 'VARCHAR(100) NULL',
+  caste_group: "ENUM('zamindar','dastkar') NULL",
 };
 
 async function columnsOf(table) {
