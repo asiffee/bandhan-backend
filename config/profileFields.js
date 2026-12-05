@@ -58,10 +58,17 @@ function forMember(p) {
 }
 
 // What the Admin / a Matchmaker may see: Matchmakers do not see phone numbers of
-// members who registered themselves.
+// members who registered themselves, and see a village's name only on profiles
+// they entered themselves (others only learn that the person lives in a village).
 function forStaff(p, viewer) {
-  if (viewer.role === 'admin' || !p.member_id) return p;
-  return { ...p, phone: null };
+  if (viewer.role === 'admin') return p;
+  const out = { ...p };
+  if (p.member_id) out.phone = null;
+  if (p.matchmaker_id !== viewer.id || p.member_id) {
+    if (out.village) out.from_village = true;
+    out.village = null;
+  }
+  return out;
 }
 
 // Removes a profile together with any rishta requests that point at it.

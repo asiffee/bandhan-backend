@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { forStaff } = require('../config/profileFields');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('admin', 'matchmaker'));
@@ -79,7 +80,7 @@ router.get('/matches/:profileId', async (req, res) => {
     );
     const matches = rows
       .map((p) => {
-        const { phone, address, ...safe } = p;
+        const { phone, address, ...safe } = forStaff(p, req.user);
         return { ...safe, score: score(base, p) };
       })
       .sort((x, y) => y.score - x.score)
