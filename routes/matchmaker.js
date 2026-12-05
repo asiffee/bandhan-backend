@@ -47,11 +47,12 @@ router.put('/me', upload.single('photo'), async (req, res) => {
   }
 });
 
-// Every approved Matchmaker's full details, so Matchmakers can contact each other.
+// Every approved Matchmaker's details, so Matchmakers can contact each other.
+// The village/city is left out: only the Admin sees another Matchmaker's village.
 router.get('/all', async (req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT id, full_name, phone, photo_url, gender, city, district FROM users WHERE role = 'matchmaker' AND status = 'approved' ORDER BY full_name"
+      "SELECT id, full_name, phone, photo_url, gender, district FROM users WHERE role = 'matchmaker' AND status = 'approved' ORDER BY full_name"
     );
     res.json(rows);
   } catch (err) {
