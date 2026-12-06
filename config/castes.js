@@ -18,7 +18,7 @@ const SPELLINGS = {
   Khokhar: ['khokhar', 'khokar', 'کھوکھر'],
   // Mistri, Tarkhan and Lohar are one group, shown as "Mistri".
   Mistri: ['mistri', 'mistry', 'tarkhan', 'tarkhaan', 'lohar', 'luhar', 'mistri / tarkhan', 'مستری', 'ترکھان', 'لوہار'],
-  Teli: ['teli', 'تیلی'],
+  Teli: ['teli', 'lakha', 'لکھا', 'تیلی'], // Teli and Lakha are two names for the same caste
   Kumhar: ['kumhar', 'kumhaar', 'کمہار', 'کمہار'],
   Mochi: ['mochi', 'موچی'],
   Nai: ['nai', 'naai', 'hajam', 'نائی', 'حجام'],
