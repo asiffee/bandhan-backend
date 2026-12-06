@@ -2,7 +2,7 @@
 // AND in the website's options.js (same English name), with its other spellings below.
 const CASTES = {
   zamindar: ['Mair Minhas', 'Gondal', 'Awan', 'Rajput', 'Janjua', 'Jatt', 'Bhatti', 'Ghuman', 'Khokhar'],
-  dastkar: ['Mistri', 'Teli', 'Kumhar', 'Mochi', 'Nai', 'Mirasi', 'Musalli'],
+  dastkar: ['Mistri', 'Teli', 'Kumhar', 'Mochi', 'Nai', 'Mirasi', 'Musalli', 'Pauli'],
 };
 
 // Other ways people write the same caste (English and Urdu), so typed-in castes are recognised.
@@ -24,6 +24,7 @@ const SPELLINGS = {
   Nai: ['nai', 'naai', 'hajam', 'نائی', 'حجام'],
   Mirasi: ['mirasi', 'marasi', 'مراثی', 'میراثی'],
   Musalli: ['musalli', 'musali', 'مصلی', 'مسلی'],
+  Pauli: ['pauli', 'pawli', 'paoli', 'pouli', 'پاولی', 'پولی'],
 };
 
 const LOOKUP = new Map();
