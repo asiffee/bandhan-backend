@@ -1,6 +1,7 @@
 // Brings the database up to date every time the server starts.
 // Safe to run again and again: it only adds what is missing and never deletes data.
 const pool = require('./db');
+const { knownCaste, groupOf } = require('./castes');
 
 // Columns the newer website needs on the profiles table.
 const PROFILE_COLUMNS = {
@@ -111,6 +112,18 @@ async function migrate() {
       data MEDIUMBLOB NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`);
+
+  // Older profiles: recognise castes typed in by hand (e.g. "awan", "اعوان") and fill in their group.
+  const [toFix] = await pool.query(
+    "SELECT id, caste FROM profiles WHERE caste IS NOT NULL AND caste <> '' AND caste_group IS NULL"
+  );
+  for (const row of toFix) {
+    const known = knownCaste(row.caste);
+    if (known) {
+      await pool.query('UPDATE profiles SET caste = ?, caste_group = ? WHERE id = ?', [known, groupOf(known), row.id]);
+      console.log(`[migrate] profile ${row.id}: caste "${row.caste}" -> ${known} (${groupOf(known)})`);
+    }
+  }
 }
 
 module.exports = migrate;

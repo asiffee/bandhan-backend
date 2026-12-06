@@ -1,5 +1,6 @@
 // Fields of the rishta form that can be saved on a profile.
 const pool = require('./db');
+const { knownCaste, groupOf } = require('./castes');
 
 const PROFILE_FIELDS = [
   'gender', 'full_name', 'father_name', 'mother_name', 'phone', 'address', 'caste', 'education', 'age',
@@ -45,6 +46,14 @@ function pickProfile(body, { onlyGiven = false } = {}) {
     if (onlyGiven && body[f] === undefined) return;
     out[f] = cleanValue(f, body[f]);
   });
+  // A caste from the list always gets its own group (zamindar / dastkar), written the list's way.
+  if (out.caste !== undefined) {
+    const known = knownCaste(out.caste);
+    if (known) {
+      out.caste = known;
+      out.caste_group = groupOf(known);
+    }
+  }
   return out;
 }
 

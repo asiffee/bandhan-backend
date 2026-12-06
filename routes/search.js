@@ -68,6 +68,7 @@ router.get('/', async (req, res) => {
     if (q.town) like('town', q.town);
     if (q.religion) { where.push('religion = ?'); args.push(String(q.religion)); }
     if (q.caste_group === 'zamindar' || q.caste_group === 'dastkar') { where.push('caste_group = ?'); args.push(q.caste_group); }
+    if (q.caste) { where.push('caste = ?'); args.push(String(q.caste)); }
     if (EDUCATION.includes(q.education)) { where.push('education = ?'); args.push(q.education); }
     // Marital status: one or more, e.g. ?marital=Never Married,Divorced
     const marital = String(q.marital || '').split(',').filter((m) => MARITAL.includes(m));
