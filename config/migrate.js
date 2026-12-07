@@ -37,6 +37,16 @@ const PROFILE_COLUMNS = {
   nationality: 'VARCHAR(100) NULL',
   second_nationality: 'VARCHAR(100) NULL',
   photo_urls: 'TEXT NULL',
+  pref_age_min: 'INT NULL',
+  pref_age_max: 'INT NULL',
+  pref_education: 'VARCHAR(50) NULL',
+  pref_height_min: 'VARCHAR(10) NULL',
+  pref_height_max: 'VARCHAR(10) NULL',
+  pref_complexion: 'VARCHAR(60) NULL',
+  pref_employment: 'VARCHAR(60) NULL',
+  pref_caste: 'VARCHAR(100) NULL',
+  pref_city: 'VARCHAR(100) NULL',
+  pref_country: 'VARCHAR(100) NULL',
 };
 
 async function columnsOf(table) {

@@ -9,10 +9,12 @@ const PROFILE_FIELDS = [
   'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'father_alive', 'mother_alive', 'household_members',
   'about', 'partner_pref', 'show_photo', 'disability', 'family_system', 'own_house',
   'employment_type', 'govt_scale', 'monthly_income', 'nationality', 'second_nationality',
+  // "Kaisa rishta chahiye": what the family is looking for, as clear choices.
+  'pref_age_min', 'pref_age_max', 'pref_education', 'pref_height_min', 'pref_height_max', 'pref_complexion', 'pref_employment', 'pref_caste', 'pref_city', 'pref_country',
 ];
 const NUMBER_FIELDS = [
   'age', 'sisters_count', 'brothers_count', 'household_members', 'sisters_married', 'sisters_single',
-  'brothers_married', 'brothers_single', 'sons_count', 'daughters_count',
+  'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'pref_age_min', 'pref_age_max',
 ];
 
 // Turns form values into database values: empty text becomes NULL, numbers become numbers.
