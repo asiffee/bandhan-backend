@@ -55,6 +55,27 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// Matchmaker search (Admin only): every matchmaker with how many rishtas
+// (profiles) they have entered in total, and how many of them are girls and boys.
+router.get('/matchmakers', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT u.id, u.full_name, u.username, u.phone, u.photo_url, u.city, u.district, u.gender, u.status,
+             COUNT(p.id) AS total,
+             COALESCE(SUM(p.gender = 'female'), 0) AS girls,
+             COALESCE(SUM(p.gender = 'male'), 0) AS boys
+      FROM users u
+      LEFT JOIN profiles p ON p.matchmaker_id = u.id
+      WHERE u.role = 'matchmaker'
+      GROUP BY u.id
+      ORDER BY total DESC, u.full_name`);
+    res.json(rows.map((r) => ({ ...r, total: Number(r.total) || 0, girls: Number(r.girls) || 0, boys: Number(r.boys) || 0 })));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not load matchmakers.' });
+  }
+});
+
 // Approve / reject an account.
 router.post('/users/:id/status', async (req, res) => {
   try {
