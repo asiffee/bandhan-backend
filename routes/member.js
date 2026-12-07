@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const upload = require('../middleware/upload');
-const { pickProfile, forMember } = require('../config/profileFields');
+const { pickProfile, forMember, photoUpdates } = require('../config/profileFields');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('member'));
@@ -25,13 +25,13 @@ router.get('/me', async (req, res) => {
 });
 
 // Edit own profile. After an edit it goes back to the Admin for approval.
-router.put('/me', upload.single('photo'), async (req, res) => {
+router.put('/me', upload.profilePhotos(), async (req, res) => {
   try {
     const me = await myProfile(req.user.id);
     if (!me) return res.status(404).json({ error: 'Profile not found.' });
     const updates = pickProfile(req.body, { onlyGiven: true });
     if (!updates.full_name) delete updates.full_name;
-    if (req.file) updates.photo_url = req.file.url;
+    Object.assign(updates, photoUpdates(req.body, req.photoUrls, me) || {});
     updates.status = 'pending';
     const setClause = Object.keys(updates).map((k) => `${k} = ?`).join(', ');
     await pool.query(`UPDATE profiles SET ${setClause} WHERE id = ?`, [...Object.values(updates), me.id]);

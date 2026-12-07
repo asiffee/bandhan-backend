@@ -57,11 +57,41 @@ function pickProfile(body, { onlyGiven = false } = {}) {
   return out;
 }
 
+// A profile's pictures as a list (newer profiles keep up to 3 in photo_urls,
+// older ones have just photo_url).
+function photoList(p) {
+  try {
+    const list = JSON.parse(p.photo_urls || 'null');
+    if (Array.isArray(list)) return list.filter((u) => typeof u === 'string' && u);
+  } catch { /* fall back to the single photo */ }
+  return p.photo_url ? [p.photo_url] : [];
+}
+
+// Works out the pictures after an edit: the saved ones the form kept (keep_photos,
+// in the order given) followed by the new uploads, at most 3. Only addresses that
+// already belong to this profile can be kept. Returns null when nothing changed.
+function photoUpdates(body, newUrls, existing) {
+  const hasKeep = body && body.keep_photos !== undefined;
+  if (!hasKeep && !newUrls.length) return null;
+  const saved = existing ? photoList(existing) : [];
+  let keep = saved;
+  if (hasKeep) {
+    let asked = [];
+    try { asked = JSON.parse(body.keep_photos); } catch { asked = []; }
+    const idOf = (u) => (String(u).match(/\/api\/images\/\d+$/) || [])[0];
+    const savedById = new Map(saved.map((u) => [idOf(u) || u, u]));
+    keep = (Array.isArray(asked) ? asked : []).map((u) => savedById.get(idOf(u) || u)).filter(Boolean);
+  }
+  const all = [...new Set([...keep, ...newUrls])].slice(0, 3);
+  return { photo_url: all[0] || null, photo_urls: JSON.stringify(all) };
+}
+
 // What a member may see of another person's profile. Phone, address, village and
 // mother's name are never shown; the photo only when the profile's owner said yes to showing it.
 function forMember(p) {
-  const { phone, address, village, mother_name, photo_url, matchmaker_id, member_id, ...safe } = p;
+  const { phone, address, village, mother_name, photo_url, photo_urls, matchmaker_id, member_id, ...safe } = p;
   if (p.show_photo === 'yes' && photo_url) safe.photo_url = photo_url;
+  if (p.show_photo === 'yes' && photo_urls) safe.photo_urls = photo_urls;
   // Members only learn that the person lives in a village, not its name.
   if (village) safe.from_village = true;
   return safe;
@@ -87,4 +117,4 @@ async function deleteProfileAndRequests(profileId) {
   await pool.query('DELETE FROM profiles WHERE id = ?', [profileId]);
 }
 
-module.exports = { PROFILE_FIELDS, pickProfile, forMember, forStaff, deleteProfileAndRequests };
+module.exports = { PROFILE_FIELDS, pickProfile, forMember, forStaff, deleteProfileAndRequests, photoList, photoUpdates };

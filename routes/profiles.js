@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const upload = require('../middleware/upload');
-const { pickProfile, forStaff, deleteProfileAndRequests } = require('../config/profileFields');
+const { pickProfile, forStaff, deleteProfileAndRequests, photoUpdates } = require('../config/profileFields');
 
 const router = express.Router();
 
@@ -38,7 +38,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create a profile. A Matchmaker's new profile waits for the Admin; the Admin's is approved at once.
-router.post('/', upload.single('photo'), async (req, res) => {
+router.post('/', upload.profilePhotos(), async (req, res) => {
   try {
     const profile = pickProfile(req.body);
     if (!profile.gender || !profile.full_name) {
@@ -48,7 +48,7 @@ router.post('/', upload.single('photo'), async (req, res) => {
       ...profile,
       matchmaker_id: req.user.id,
       status: req.user.role === 'admin' ? 'approved' : 'pending',
-      photo_url: req.file ? req.file.url : null,
+      ...(photoUpdates(req.body, req.photoUrls, null) || { photo_url: null }),
     };
     const cols = Object.keys(data);
     const [result] = await pool.query(
@@ -63,7 +63,7 @@ router.post('/', upload.single('photo'), async (req, res) => {
 });
 
 // Edit a profile — only its own matchmaker, or the Admin.
-router.put('/:id', upload.single('photo'), async (req, res) => {
+router.put('/:id', upload.profilePhotos(), async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM profiles WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Profile not found.' });
@@ -74,7 +74,7 @@ router.put('/:id', upload.single('photo'), async (req, res) => {
     const updates = pickProfile(req.body, { onlyGiven: true });
     // A profile always keeps its name.
     if (!updates.full_name && 'full_name' in updates) delete updates.full_name;
-    if (req.file) updates.photo_url = req.file.url;
+    Object.assign(updates, photoUpdates(req.body, req.photoUrls, rows[0]) || {});
     if (Object.keys(updates).length === 0) return res.json({ success: true, unchanged: true });
 
     const setClause = Object.keys(updates).map((k) => `${k} = ?`).join(', ');

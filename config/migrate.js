@@ -36,6 +36,7 @@ const PROFILE_COLUMNS = {
   caste_group: "ENUM('zamindar','dastkar') NULL",
   nationality: 'VARCHAR(100) NULL',
   second_nationality: 'VARCHAR(100) NULL',
+  photo_urls: 'TEXT NULL',
 };
 
 async function columnsOf(table) {

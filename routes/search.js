@@ -33,7 +33,8 @@ async function optionalUser(req) {
 }
 
 function forPublic(p) {
-  const { photo_url, full_name, father_name, status, created_at, ...safe } = forMember(p);
+  // Visitors who are not logged in see only the main picture, never the extra ones.
+  const { photo_url, photo_urls, full_name, father_name, status, created_at, ...safe } = forMember(p);
   safe.full_name = (full_name || '').trim().split(/\s+/)[0] || '';
   if (p.show_photo === 'yes' && p.photo_url) safe.photo_url = `/api/search/photo/${p.id}`;
   return safe;

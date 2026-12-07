@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 const upload = require('../middleware/upload');
-const { pickProfile } = require('../config/profileFields');
+const { pickProfile, photoUpdates } = require('../config/profileFields');
 
 const router = express.Router();
 
@@ -53,7 +53,7 @@ router.post('/register', upload.single('photo'), async (req, res) => {
 
 // Public: a person looking for a rishta registers with their full profile.
 // They can log in straight away; their profile waits for Admin approval.
-router.post('/register-member', upload.single('photo'), async (req, res) => {
+router.post('/register-member', upload.profilePhotos(), async (req, res) => {
   let conn;
   try {
     const username = (req.body.username || '').trim();
@@ -78,7 +78,7 @@ router.post('/register-member', upload.single('photo'), async (req, res) => {
       matchmaker_id: userId,
       member_id: userId,
       status: 'pending',
-      photo_url: req.file ? req.file.url : null,
+      ...(photoUpdates(req.body, req.photoUrls, null) || { photo_url: null }),
     };
     const cols = Object.keys(data);
     await conn.query(
