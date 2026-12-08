@@ -5,6 +5,7 @@ const pool = require('../config/db');
 const upload = require('../middleware/upload');
 const { pickProfile, photoUpdates } = require('../config/profileFields');
 const { requireAuth } = require('../middleware/auth');
+const twofa = require('./twofa');
 
 const router = express.Router();
 
@@ -113,12 +114,22 @@ router.post('/login', async (req, res) => {
     if (user.status === 'pending') return res.status(403).json({ error: 'Your account is waiting for Admin approval.' });
     if (user.status === 'rejected') return res.status(403).json({ error: 'Your account has been rejected. Please contact us.' });
 
+    // Admin with two-step login on: ask for the phone code, unless this is a remembered computer.
+    const ask = twofa.codeNeeded(user, req.body.trusted);
+    if (ask) return res.json(ask);
+
     res.json({ token: makeToken(user), user: { id: user.id, full_name: user.full_name, role: user.role } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Login failed.' });
   }
 });
+
+// Second step of the Admin login: the 6-digit code from the phone app.
+router.post('/login/verify', twofa.verifyLogin(makeToken));
+
+// Admin Panel: turn two-step login on or off.
+router.use('/2fa', twofa.router);
 
 // Logged in: change your own password. The old password must be given first.
 router.post('/change-password', requireAuth, async (req, res) => {

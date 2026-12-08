@@ -32,7 +32,9 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many tries. Please wait 15 minutes and try again.' },
 });
-app.use(['/api/auth/login', '/api/auth/register', '/api/auth/register-member', '/api/auth/change-password'], authLimiter);
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/register-member', '/api/auth/change-password', '/api/auth/2fa'], authLimiter);
+// The login code step: also limited, so nobody can try code after code.
+// ('/api/auth/login' above already covers '/api/auth/login/verify'.)
 // Stop the subscribe form being filled again and again by one place.
 const subscribeLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

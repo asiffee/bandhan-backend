@@ -75,6 +75,12 @@ async function migrate() {
     city: 'VARCHAR(150) NULL',
     district: 'VARCHAR(100) NULL',
     gender: "ENUM('male','female') NULL",
+    // Two-step login for the Admin (phone app codes).
+    totp_secret: 'VARCHAR(64) NULL',
+    totp_enabled: 'TINYINT(1) NOT NULL DEFAULT 0',
+    totp_last_step: 'BIGINT NULL',
+    totp_backup: 'TEXT NULL',
+    trusted_version: 'INT NOT NULL DEFAULT 0',
   };
   for (const [name, def] of Object.entries(MATCHMAKER_COLUMNS)) {
     if (userCols[name]) continue;
