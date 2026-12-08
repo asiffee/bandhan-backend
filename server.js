@@ -16,6 +16,7 @@ const settingsRoutes = require('./routes/settings');
 const imageRoutes = require('./routes/images');
 const matchmakerRoutes = require('./routes/matchmaker');
 const searchRoutes = require('./routes/search');
+const subscriberRoutes = require('./routes/subscribers');
 
 const app = express();
 
@@ -32,6 +33,14 @@ const authLimiter = rateLimit({
   message: { error: 'Too many tries. Please wait 15 minutes and try again.' },
 });
 app.use(['/api/auth/login', '/api/auth/register', '/api/auth/register-member'], authLimiter);
+// Stop the subscribe form being filled again and again by one place.
+const subscribeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many tries. Please wait and try again.' },
+});
 
 app.use(cors());
 // Bigger limit so the Admin can save the contact photo.
@@ -48,6 +57,8 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/images', imageRoutes);
 app.use('/api/matchmaker', matchmakerRoutes);
 app.use('/api/search', searchRoutes);
+app.post('/api/subscribers', subscribeLimiter);
+app.use('/api/subscribers', subscriberRoutes);
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 

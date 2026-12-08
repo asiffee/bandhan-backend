@@ -126,6 +126,15 @@ async function migrate() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`);
 
+  // People who subscribe for website news with a name and mobile number.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS subscribers (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      phone VARCHAR(20) NOT NULL UNIQUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+
   // Older profiles: recognise castes typed in by hand (e.g. "awan", "اعوان") and fill in their group.
   const [toFix] = await pool.query(
     "SELECT id, caste FROM profiles WHERE caste IS NOT NULL AND caste <> '' AND caste_group IS NULL"
