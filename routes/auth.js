@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 const upload = require('../middleware/upload');
 const { pickProfile, photoUpdates } = require('../config/profileFields');
+const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -116,6 +117,25 @@ router.post('/login', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+// Logged in: change your own password. The old password must be given first.
+router.post('/change-password', requireAuth, async (req, res) => {
+  try {
+    const { current_password, new_password } = req.body || {};
+    const next = String(new_password || '');
+    if (next.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+    const [rows] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Account not found.' });
+    const ok = await bcrypt.compare(String(current_password || ''), rows[0].password_hash);
+    if (!ok) return res.status(400).json({ error: 'Current password is wrong.' });
+    const hash = await bcrypt.hash(next, 10);
+    await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not change the password.' });
   }
 });
 
