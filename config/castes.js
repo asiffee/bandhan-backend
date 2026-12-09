@@ -7,7 +7,7 @@ const CASTES = {
 
 // Other ways people write the same caste (English and Urdu), so typed-in castes are recognised.
 const SPELLINGS = {
-  'Mair Minhas': ['mair minhas', 'mair manhas', 'minhas', 'manhas', 'میر منہاس', 'منہاس'],
+  'Mair Minhas': ['mair minhas', 'mair manhas', 'minhas', 'manhas', 'مائر منہاس', 'میر منہاس', 'منہاس'],
   Gondal: ['gondal', 'گوندل', 'گوندل'],
   Awan: ['awan', 'awaan', 'اعوان', 'اعوان'],
   Rajput: ['rajput', 'raajput', 'راجپوت'],
