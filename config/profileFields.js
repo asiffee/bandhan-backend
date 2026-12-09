@@ -100,8 +100,8 @@ function forMember(p) {
 }
 
 // What the Admin / a Matchmaker may see: Matchmakers do not see phone numbers of
-// members who registered themselves, and see a village's name only on profiles
-// they entered themselves (others only learn that the person lives in a village).
+// members who registered themselves, and see a village's name and the parents'
+// names only on profiles they entered themselves (others only learn that the person lives in a village).
 function forStaff(p, viewer) {
   if (viewer.role === 'admin') return p;
   const out = { ...p };
@@ -109,6 +109,9 @@ function forStaff(p, viewer) {
   if (p.matchmaker_id !== viewer.id || p.member_id) {
     if (out.village) out.from_village = true;
     out.village = null;
+    // Father's and mother's names stay with the Admin and the matchmaker who entered the profile.
+    out.father_name = null;
+    out.mother_name = null;
   }
   return out;
 }
