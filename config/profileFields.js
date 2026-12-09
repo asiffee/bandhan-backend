@@ -3,7 +3,7 @@ const pool = require('./db');
 const { knownCaste, groupOf } = require('./castes');
 
 const PROFILE_FIELDS = [
-  'gender', 'full_name', 'father_name', 'mother_name', 'phone', 'address', 'caste', 'education', 'age',
+  'gender', 'full_name', 'father_name', 'mother_name', 'phone', 'address', 'caste', 'education', 'education_subject', 'age',
   'religion', 'marital_status', 'occupation', 'height', 'country', 'state', 'city', 'town', 'tehsil', 'village', 'caste_group',
   'sisters_count', 'brothers_count', 'sisters_married', 'sisters_single',
   'brothers_married', 'brothers_single', 'sons_count', 'daughters_count', 'father_alive', 'mother_alive', 'household_members',

@@ -40,6 +40,7 @@ const PROFILE_COLUMNS = {
   pref_age_min: 'INT NULL',
   pref_age_max: 'INT NULL',
   pref_education: 'VARCHAR(50) NULL',
+  education_subject: 'VARCHAR(150) NULL', // e.g. Accounts, Cyber Security (optional)
   pref_height_min: 'VARCHAR(10) NULL',
   pref_height_max: 'VARCHAR(10) NULL',
   pref_complexion: 'VARCHAR(60) NULL',
