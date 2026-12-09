@@ -50,7 +50,7 @@ function viewFor(user) {
 // value and newer ones saved with a single degree (BA, BSc or BS).
 const EDUCATION_LEVELS = {
   Matric: ['Matric'], 'FA/FSc': ['FA/FSc', 'FA', 'FSc'], 'BA/BSc/BS': ['BA/BSc/BS', 'BA', 'BSc', 'BS'],
-  'MA/MSc': ['MA/MSc', 'MA', 'MSc'], 'MPhil/PhD': ['MPhil/PhD'], MBBS: ['MBBS'], Engineer: ['Engineer'],
+  'MA/MSc': ['MA/MSc', 'MA', 'MSc'], 'MPhil/PhD': ['MPhil/PhD', 'MPhil', 'PhD', 'Post Doctorate'], MBBS: ['MBBS'], Engineer: ['Engineer'],
   LLB: ['LLB'], 'Hafiz/Alim': ['Hafiz/Alim'], Other: ['Other'],
 };
 const MARITAL = ['Never Married', 'Divorced', 'Widowed', 'Second Marriage'];
