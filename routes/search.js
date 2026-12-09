@@ -49,7 +49,7 @@ function viewFor(user) {
 // Search levels. A joined level finds both older profiles saved with the joined
 // value and newer ones saved with a single degree (BA, BSc or BS).
 const EDUCATION_LEVELS = {
-  Matric: ['Matric'], 'FA/FSc': ['FA/FSc', 'FA', 'FSc'], 'BA/BSc/BS': ['BA/BSc/BS', 'BA', 'BSc', 'BS'],
+  'Under Matric': ['Under Matric'], Matric: ['Matric'], 'FA/FSc': ['FA/FSc', 'FA', 'FSc'], 'BA/BSc/BS': ['BA/BSc/BS', 'BA', 'BSc', 'BS'],
   'MA/MSc': ['MA/MSc', 'MA', 'MSc'], 'MPhil/PhD': ['MPhil/PhD', 'MPhil', 'PhD', 'Post Doctorate'], MBBS: ['MBBS'], Engineer: ['Engineer'],
   LLB: ['LLB'], 'Hafiz/Alim': ['Hafiz/Alim'], Other: ['Other'],
 };
