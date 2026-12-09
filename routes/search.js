@@ -46,7 +46,13 @@ function viewFor(user) {
   return forMember;
 }
 
-const EDUCATION = ['Matric', 'FA/FSc', 'BA/BSc/BS', 'MA/MSc', 'MPhil/PhD', 'MBBS', 'Engineer', 'LLB', 'Hafiz/Alim', 'Other'];
+// Search levels. A joined level finds both older profiles saved with the joined
+// value and newer ones saved with a single degree (BA, BSc or BS).
+const EDUCATION_LEVELS = {
+  Matric: ['Matric'], 'FA/FSc': ['FA/FSc', 'FA', 'FSc'], 'BA/BSc/BS': ['BA/BSc/BS', 'BA', 'BSc', 'BS'],
+  'MA/MSc': ['MA/MSc', 'MA', 'MSc'], 'MPhil/PhD': ['MPhil/PhD'], MBBS: ['MBBS'], Engineer: ['Engineer'],
+  LLB: ['LLB'], 'Hafiz/Alim': ['Hafiz/Alim'], Other: ['Other'],
+};
 const MARITAL = ['Never Married', 'Divorced', 'Widowed', 'Second Marriage'];
 
 router.get('/', async (req, res) => {
@@ -70,7 +76,8 @@ router.get('/', async (req, res) => {
     if (q.religion) { where.push('religion = ?'); args.push(String(q.religion)); }
     if (q.caste_group === 'zamindar' || q.caste_group === 'dastkar') { where.push('caste_group = ?'); args.push(q.caste_group); }
     if (q.caste) { where.push('caste = ?'); args.push(String(q.caste)); }
-    if (EDUCATION.includes(q.education)) { where.push('education = ?'); args.push(q.education); }
+    const edu = Object.prototype.hasOwnProperty.call(EDUCATION_LEVELS, q.education) ? EDUCATION_LEVELS[q.education] : null;
+    if (edu) { where.push(`education IN (${edu.map(() => '?').join(',')})`); args.push(...edu); }
     // Marital status: one or more, e.g. ?marital=Never Married,Divorced
     const marital = String(q.marital || '').split(',').filter((m) => MARITAL.includes(m));
     if (marital.length) { where.push(`marital_status IN (${marital.map(() => '?').join(',')})`); args.push(...marital); }
