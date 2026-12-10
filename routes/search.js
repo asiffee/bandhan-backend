@@ -4,16 +4,12 @@ const rateLimit = require('express-rate-limit');
 const pool = require('../config/db');
 const { forMember, forStaff } = require('../config/profileFields');
 
-let sharp = null;
-try { sharp = require('sharp'); } catch { /* blurred photos are then not shown */ }
-
 // Basic rishta search. Everyone can use it: visitors, members, matchmakers and the Admin.
 // Each one sees the results under their own privacy rules:
 //  - Admin: everything.
-//  - Matchmaker: as in the panel (no village name or member phone unless it is their own entry).
-//  - Member: no phone, address, mother's name or village name; photo only if allowed.
-//  - Visitor (not logged in): like a member, plus only the first name, no father's name,
-//    and only a blurred photo.
+//  - Matchmaker: as in the panel (phone, village name and parents' names only on their own entries).
+//  - Member: no phone, address, parents' names, village name or photo.
+//  - Visitor (not logged in): like a member, plus only the first name.
 const router = express.Router();
 router.use(rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many tries. Please wait a minute and try again.' } }));
@@ -33,10 +29,9 @@ async function optionalUser(req) {
 }
 
 function forPublic(p) {
-  // Visitors who are not logged in see only the main picture, never the extra ones.
-  const { photo_url, photo_urls, full_name, father_name, status, created_at, ...safe } = forMember(p);
+  // Visitors who are not logged in see only the first name and no photo.
+  const { full_name, status, created_at, ...safe } = forMember(p);
   safe.full_name = (full_name || '').trim().split(/\s+/)[0] || '';
-  if (p.show_photo === 'yes' && p.photo_url) safe.photo_url = `/api/search/photo/${p.id}`;
   return safe;
 }
 
@@ -95,31 +90,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// A small, heavily blurred copy of a profile's photo, for visitors. The real photo's address is never given out here.
-router.get('/photo/:id', async (req, res) => {
-  try {
-    if (!sharp) return res.status(404).end();
-    const [rows] = await pool.query(
-      "SELECT photo_url FROM profiles WHERE id = ? AND status = 'approved' AND show_photo = 'yes'",
-      [Number(req.params.id) || 0]
-    );
-    const m = rows[0] && /^\/api\/images\/(\d+)$/.exec(rows[0].photo_url || '');
-    if (!m) return res.status(404).end();
-    const [imgs] = await pool.query('SELECT data FROM images WHERE id = ?', [Number(m[1])]);
-    if (!imgs.length) return res.status(404).end();
-    const data = await sharp(imgs[0].data)
-      .rotate()
-      .resize({ width: 240, height: 240, fit: 'cover' })
-      .blur(18)
-      .jpeg({ quality: 60 })
-      .toBuffer();
-    res.set('Content-Type', 'image/jpeg');
-    res.set('Cache-Control', 'public, max-age=86400');
-    res.send(data);
-  } catch (err) {
-    console.error(err);
-    res.status(500).end();
-  }
-});
+// Photos are no longer shown to visitors, so the old blurred-photo address always answers "not found".
+router.get('/photo/:id', (req, res) => res.status(404).end());
 
 module.exports = router;

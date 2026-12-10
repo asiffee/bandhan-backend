@@ -88,28 +88,27 @@ function photoUpdates(body, newUrls, existing) {
   return { photo_url: all[0] || null, photo_urls: JSON.stringify(all) };
 }
 
-// What a member may see of another person's profile. Phone, address, village and
-// mother's name are never shown; the photo only when the profile's owner said yes to showing it.
+// What a member may see of another person's profile: the person's own name and
+// details, but never the phone, address, village name, father's or mother's name,
+// or any photo (photos are only for the Admin and matchmakers).
 function forMember(p) {
-  const { phone, address, village, mother_name, photo_url, photo_urls, matchmaker_id, member_id, ...safe } = p;
-  if (p.show_photo === 'yes' && photo_url) safe.photo_url = photo_url;
-  if (p.show_photo === 'yes' && photo_urls) safe.photo_urls = photo_urls;
+  const { phone, address, village, father_name, mother_name, photo_url, photo_urls, matchmaker_id, member_id, ...safe } = p;
   // Members only learn that the person lives in a village, not its name.
   if (village) safe.from_village = true;
   return safe;
 }
 
-// What the Admin / a Matchmaker may see: Matchmakers do not see phone numbers of
-// members who registered themselves, and see a village's name and the parents'
-// names only on profiles they entered themselves (others only learn that the person lives in a village).
+// What the Admin / a Matchmaker may see: a Matchmaker sees the phone number, the
+// village's name and the parents' names only on profiles they entered themselves
+// (on others they only learn that the person lives in a village). Photos are shown to all matchmakers.
 function forStaff(p, viewer) {
   if (viewer.role === 'admin') return p;
   const out = { ...p };
-  if (p.member_id) out.phone = null;
   if (p.matchmaker_id !== viewer.id || p.member_id) {
+    out.phone = null;
+    out.address = null;
     if (out.village) out.from_village = true;
     out.village = null;
-    // Father's and mother's names stay with the Admin and the matchmaker who entered the profile.
     out.father_name = null;
     out.mother_name = null;
   }
