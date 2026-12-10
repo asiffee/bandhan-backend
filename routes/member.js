@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const upload = require('../middleware/upload');
-const { pickProfile, forMember, photoUpdates } = require('../config/profileFields');
+const { pickProfile, forMember, photoUpdates, withSignedPhotos } = require('../config/profileFields');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('member'));
@@ -17,7 +17,7 @@ router.get('/me', async (req, res) => {
   try {
     const me = await myProfile(req.user.id);
     if (!me) return res.status(404).json({ error: 'Profile not found.' });
-    res.json(me);
+    res.json(withSignedPhotos(me));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not load profile.' });

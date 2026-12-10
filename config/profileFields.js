@@ -1,4 +1,5 @@
 // Fields of the rishta form that can be saved on a profile.
+const crypto = require('crypto');
 const pool = require('./db');
 const { knownCaste, groupOf } = require('./castes');
 
@@ -69,6 +70,35 @@ function photoList(p) {
   return p.photo_url ? [p.photo_url] : [];
 }
 
+// Profile photos open only with a signed address that the server hands out to
+// the Admin, matchmakers and the profile's own member. The signature stops anyone
+// from opening photos by guessing picture numbers. Addresses stay valid for 12 hours.
+const PHOTO_TTL_SECONDS = 12 * 60 * 60;
+function photoSignature(id, exp) {
+  return crypto.createHmac('sha256', process.env.JWT_SECRET || '').update(`photo:${id}:${exp}`).digest('hex').slice(0, 32);
+}
+function signPhotoUrl(u) {
+  const m = /^\/api\/images\/(\d+)$/.exec(String(u || ''));
+  if (!m) return u;
+  // Rounded to the hour so the browser can reuse a cached copy.
+  const exp = (Math.floor(Date.now() / 3600000) * 3600) + PHOTO_TTL_SECONDS;
+  return `${u}?exp=${exp}&sig=${photoSignature(m[1], exp)}`;
+}
+function validPhotoSignature(id, exp, sig) {
+  const e = Number(exp);
+  if (!e || e < Date.now() / 1000 || typeof sig !== 'string') return false;
+  const want = photoSignature(id, e);
+  return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want));
+}
+// Puts signed addresses on a profile's photos (for viewers who may see them).
+function withSignedPhotos(p) {
+  if (!p) return p;
+  const out = { ...p };
+  if (out.photo_url) out.photo_url = signPhotoUrl(out.photo_url);
+  if (out.photo_urls) out.photo_urls = JSON.stringify(photoList(p).map(signPhotoUrl));
+  return out;
+}
+
 // Works out the pictures after an edit: the saved ones the form kept (keep_photos,
 // in the order given) followed by the new uploads, at most 3. Only addresses that
 // already belong to this profile can be kept. Returns null when nothing changed.
@@ -80,7 +110,7 @@ function photoUpdates(body, newUrls, existing) {
   if (hasKeep) {
     let asked = [];
     try { asked = JSON.parse(body.keep_photos); } catch { asked = []; }
-    const idOf = (u) => (String(u).match(/\/api\/images\/\d+$/) || [])[0];
+    const idOf = (u) => (String(u).match(/\/api\/images\/\d+(?=$|\?)/) || [])[0];
     const savedById = new Map(saved.map((u) => [idOf(u) || u, u]));
     keep = (Array.isArray(asked) ? asked : []).map((u) => savedById.get(idOf(u) || u)).filter(Boolean);
   }
@@ -102,8 +132,8 @@ function forMember(p) {
 // village's name and the parents' names only on profiles they entered themselves
 // (on others they only learn that the person lives in a village). Photos are shown to all matchmakers.
 function forStaff(p, viewer) {
-  if (viewer.role === 'admin') return p;
-  const out = { ...p };
+  if (viewer.role === 'admin') return withSignedPhotos(p);
+  const out = withSignedPhotos(p);
   if (p.matchmaker_id !== viewer.id || p.member_id) {
     out.phone = null;
     out.address = null;
@@ -121,4 +151,4 @@ async function deleteProfileAndRequests(profileId) {
   await pool.query('DELETE FROM profiles WHERE id = ?', [profileId]);
 }
 
-module.exports = { PROFILE_FIELDS, pickProfile, forMember, forStaff, deleteProfileAndRequests, photoList, photoUpdates };
+module.exports = { PROFILE_FIELDS, pickProfile, forMember, forStaff, deleteProfileAndRequests, photoList, photoUpdates, withSignedPhotos, validPhotoSignature };
