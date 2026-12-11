@@ -74,8 +74,10 @@ function photoList(p) {
 // the Admin, matchmakers and the profile's own member. The signature stops anyone
 // from opening photos by guessing picture numbers. Addresses stay valid for 12 hours.
 const PHOTO_TTL_SECONDS = 12 * 60 * 60;
-function photoSignature(id, exp) {
-  return crypto.createHmac('sha256', process.env.JWT_SECRET || '').update(`photo:${id}:${exp}`).digest('hex').slice(0, 32);
+// kind 'photo' opens the clear picture; kind 'blur' opens only a blurred copy
+// (for members), so a blurred address can never be turned into a clear one.
+function photoSignature(id, exp, kind = 'photo') {
+  return crypto.createHmac('sha256', process.env.JWT_SECRET || '').update(`${kind}:${id}:${exp}`).digest('hex').slice(0, 32);
 }
 function signPhotoUrl(u) {
   const m = /^\/api\/images\/(\d+)$/.exec(String(u || ''));
@@ -84,10 +86,17 @@ function signPhotoUrl(u) {
   const exp = (Math.floor(Date.now() / 3600000) * 3600) + PHOTO_TTL_SECONDS;
   return `${u}?exp=${exp}&sig=${photoSignature(m[1], exp)}`;
 }
-function validPhotoSignature(id, exp, sig) {
+// A blurred copy of a profile photo, for members: /api/images/12/blur?exp=..&sig=..
+function signBlurUrl(u) {
+  const m = /^\/api\/images\/(\d+)$/.exec(String(u || ''));
+  if (!m) return null;
+  const exp = (Math.floor(Date.now() / 3600000) * 3600) + PHOTO_TTL_SECONDS;
+  return `${u}/blur?exp=${exp}&sig=${photoSignature(m[1], exp, 'blur')}`;
+}
+function validPhotoSignature(id, exp, sig, kind = 'photo') {
   const e = Number(exp);
   if (!e || e < Date.now() / 1000 || typeof sig !== 'string') return false;
-  const want = photoSignature(id, e);
+  const want = photoSignature(id, e, kind);
   return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want));
 }
 // Puts signed addresses on a profile's photos (for viewers who may see them).
@@ -119,12 +128,18 @@ function photoUpdates(body, newUrls, existing) {
 }
 
 // What a member may see of another person's profile: the person's own name and
-// details, but never the phone, address, village name, father's or mother's name,
-// or any photo (photos are only for the Admin and matchmakers).
+// details, but never the phone, address, village name, father's or mother's name.
+// Photos reach members only as blurred copies (clear photos are only for the Admin and matchmakers).
 function forMember(p) {
   const { phone, address, village, father_name, mother_name, photo_url, photo_urls, matchmaker_id, member_id, ...safe } = p;
   // Members only learn that the person lives in a village, not its name.
   if (village) safe.from_village = true;
+  const blurred = photoList(p).map(signBlurUrl).filter(Boolean);
+  if (blurred.length) {
+    safe.photo_url = blurred[0];
+    safe.photo_urls = JSON.stringify(blurred);
+    safe.photos_blurred = true;
+  }
   return safe;
 }
 

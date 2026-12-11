@@ -30,7 +30,7 @@ async function optionalUser(req) {
 
 function forPublic(p) {
   // Visitors who are not logged in see only the first name and no photo.
-  const { full_name, status, created_at, ...safe } = forMember(p);
+  const { full_name, status, created_at, photo_url, photo_urls, photos_blurred, ...safe } = forMember(p);
   safe.full_name = (full_name || '').trim().split(/\s+/)[0] || '';
   return safe;
 }
